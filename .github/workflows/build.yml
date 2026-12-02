@@ -1,0 +1,39 @@
+name: Build Android app
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/release.keystore
+          else
+            keytool -genkeypair -v -keystore app/release.keystore -alias mafiacats -keyalg RSA -keysize 2048 -validity 10000 -storepass mafiacats -keypass mafiacats -dname "CN=Mafia Cats, O=Mafia Cats, C=US"
+          fi
+      - name: Build
+        env:
+          KEYSTORE_FILE: release.keystore
+        run: gradle assembleRelease --no-daemon
+      - name: Publish the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk mafia-cats.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest mafia-cats.apk --title "Mafia Cats" --notes "Download mafia-cats.apk and open it on your Android phone."
