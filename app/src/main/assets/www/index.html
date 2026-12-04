@@ -296,7 +296,7 @@ body.t-night .frond,body.t-deep .frond{filter:brightness(.5) saturate(.8)}
 #wipe{background:none;opacity:1;clip-path:none;overflow:hidden}
 #wipe.go{animation:none}
 #wipe .veil{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#b6dd7c,#4f9460 55%,#2c5f49);opacity:0}
-#wipe i{position:absolute;width:56vmax;height:33vmax;border-radius:100% 0;border:3px solid var(--ink);background:linear-gradient(135deg,#c2e668 0 49%,#79ad3f 51%);transform:translate(-130vw,70vh);opacity:0}
+#wipe i{will-change:transform;backface-visibility:hidden;position:absolute;width:56vmax;height:33vmax;border-radius:100% 0;border:3px solid var(--ink);background:linear-gradient(135deg,#c2e668 0 49%,#79ad3f 51%);transform:translate(-130vw,70vh);opacity:0}
 #wipe i:nth-of-type(3n){background:linear-gradient(135deg,#8cc65a 0 49%,#4f8c3c 51%)} #wipe i:nth-of-type(4n){background:linear-gradient(135deg,#ffd868 0 49%,#e29f33 51%)}
 #wipe.go .veil{animation:veil2 .7s ease-in-out}
 #wipe.go i{animation:leafpass .7s cubic-bezier(.45,.05,.55,.95) both}
@@ -2008,7 +2008,13 @@ window.addEventListener('resize',fitTitles);
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`.face.back,.k-stage{--street:url("${ART.street}")}`}));
 setBg();
 /* decode every picture before the first screen so nothing pops in late */
+/* pictures are kept as short blob links: the screen's HTML stays small and the phone decodes each picture once */
+function blobify(o){
+  const to=s=>{try{const i=s.indexOf(','),mime=s.slice(5,s.indexOf(';')),bin=atob(s.slice(i+1)),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return URL.createObjectURL(new Blob([u],{type:mime}))}catch(e){return s}};
+  for(const k of Object.keys(o)){const v=o[k];if(typeof v==='string'){if(v.startsWith('data:image/'))o[k]=to(v)}else if(v&&typeof v==='object')blobify(v)}
+}
 function loadArt(done){
+  try{blobify(ART);blobify(BAN)}catch(e){}
   const all=[ART.logo,ART.street,ART.bullet,...Object.values(BAN).map(b=>b.src),...TOON_ROLES.flatMap(r=>Object.values(ART.cats[r]))],bar=$('#loadfill');let n=0,fired=false;
   const end=()=>{if(!fired){fired=true;done()}};
   Promise.all(all.map(src=>{const im=new Image();im.src=src;return im.decode().catch(()=>{}).then(()=>{if(bar)bar.style.width=++n/all.length*100+'%'})})).then(end);
