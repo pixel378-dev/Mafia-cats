@@ -1,0 +1,22 @@
+{
+  "name": "mafia-cats",
+  "version": "1.0.0",
+  "description": "Mafia Cats party game",
+  "main": "main.js",
+  "author": "Mafia Cats",
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mafiacats.game",
+    "productName": "Mafia Cats",
+    "files": ["main.js", "www/**"],
+    "directories": { "buildResources": "build" },
+    "win": { "target": ["nsis", "portable"], "icon": "build/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Mafia-Cats-Setup.${ext}" },
+    "portable": { "artifactName": "Mafia-Cats-Portable.${ext}" }
+  }
+}
