@@ -9,23 +9,36 @@ img{width:128px;height:128px;border-radius:28px;border:4px solid var(--ink)}
 h1{margin:14px 0 4px;font-size:32px}
 p{margin:6px 0 18px;line-height:1.5}
 a.btn{display:block;padding:15px;border:3px solid var(--ink);border-radius:18px;background:linear-gradient(#f4574a,var(--red));color:#fff;font-size:20px;font-weight:700;text-decoration:none;box-shadow:0 4px 0 var(--ink)}
+a.btn+a.btn{margin-top:12px;background:linear-gradient(#5fb0ff,#2d6fd1)}
 ol{text-align:start;margin:18px 0 0;padding-inline-start:22px;font-size:15px;line-height:1.55}
 small{display:block;margin-top:14px;opacity:.7}
-</style></head><body><main>
+[hidden]{display:none!important}</style></head><body><main>
 <img src="icon.png" alt="">
 <h1>Mafia Cats</h1>
 <p>A party game of secret roles. Play on one phone or online with friends.</p>
-<a class="btn" id="dl" href="#">Download for Android</a>
-<ol>
+<p id="ask"><b>Which phone do you have?</b></p>
+<a class="btn" id="dl" href="#">Android: download the app</a>
+<a class="btn ios" id="ios" href="play/">iPhone: play and add the icon</a>
+<ol id="steps-android">
 <li>Tap Download, then open <b>mafia-cats.apk</b>.</li>
 <li>If Android asks, allow installing from your browser.</li>
 <li>If Google Play Protect asks, tap Scan app or Install anyway.</li>
 <li>Open Mafia Cats from its icon.</li>
 </ol>
-<small>Android only.</small>
+<ol id="steps-ios">
+<li>Open the iPhone button in <b>Safari</b>.</li>
+<li>Tap the Share button, then <b>Add to Home Screen</b>.</li>
+<li>Open Mafia Cats from its icon.</li>
+</ol>
+<small>The iPhone version is the same game with its own icon.</small>
 </main>
 <script>
 /* this page lives at OWNER.github.io/REPO, and the app file is in that repository's releases */
 var owner=location.hostname.split('.')[0],repo=location.pathname.split('/')[1]||'';
 document.getElementById('dl').href='https://github.com/'+owner+'/'+repo+'/releases/latest/download/mafia-cats.apk';
+var ua=navigator.userAgent,isIos=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isAnd=/Android/.test(ua);
+/* show the steps that fit this phone; on a computer show both */
+document.getElementById('steps-android').hidden=isIos;document.getElementById('steps-ios').hidden=isAnd;
+if(isIos){document.getElementById('dl').hidden=true;document.getElementById('ask').hidden=true}
+if(isAnd){document.getElementById('ios').hidden=true;document.getElementById('ask').hidden=true}
 </script></body></html>
