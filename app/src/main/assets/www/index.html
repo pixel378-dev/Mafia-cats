@@ -795,6 +795,12 @@ button.rankchip{display:flex;align-items:center;gap:12px;width:100%;text-align:s
 .rung b{flex:1}.rung small{opacity:.75}
 .rkrules{margin:8px 0 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
 .hrow{display:flex;gap:10px;align-items:baseline;padding:6px 2px;border-bottom:1.5px dashed rgba(50,30,20,.22)}.hrow span{flex:1;opacity:.75;font-size:14px}.hrow i{font-style:normal;font-weight:800}
+/* find a match */
+.rooms{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+button.room{display:flex;align-items:center;gap:12px;width:100%;text-align:start;font:inherit;color:inherit;padding:8px 14px;min-height:58px;border:3px solid var(--ink);border-radius:18px;background:linear-gradient(#fffaee,#fae7c0);box-shadow:inset 0 -5px 0 #d9b982,0 4px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+button.room:active{transform:translateY(2px)}button.room:disabled{opacity:.6}
+.room>span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}.room bdi{overflow-wrap:anywhere;font-weight:700}
+.room em{font-style:normal;font-size:13px;opacity:.75}.room .rc{font-size:17px;letter-spacing:.12em;opacity:.85}
 </style>
 <meta name="mafia-cats-app"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -2260,7 +2266,7 @@ const Host={
   },
   view(seat){
     const H=N.H,g=H.g,me=H.players[seat];
-    const v={ver:H.ver,step:H.step,phase:H.phase,code:H.code,you:seat,host:seat===0,ack:H.seq[me.pid]||0,left:this.timeLeft(),paused:H.paused,
+    const v={ver:H.ver,step:H.step,phase:H.phase,code:H.code,you:seat,host:seat===0,ack:H.seq[me.pid]||0,pub:!!H.pub,auto:H.fill?1:0,left:this.timeLeft(),paused:H.paused,
       players:H.players.map((p,i)=>({id:p.pid,n:p.name,c:p.color,ph:p.photo?1:0,r:p.rk|0,on:this.isOn(i),alive:g?g.players[i].alive:true}))};
     if(seat===0)v.stalled=this.stalled();
     if(!g)return v;
@@ -2456,7 +2462,7 @@ function begin(n){clearInterval(n.tick);n.tick=setInterval(()=>heartbeat(n),250)
 function heartbeat(n){
   if(N!==n)return;const now=Date.now();
   if(n.role==='host'){
-    const H=n.H;
+    const H=n.H;pubTick(n);
     if(H.phase==='discussion'&&!H.paused&&now>=H.deadline){Host.endTalk();commit()}
     else if(H.phase==='activate'&&now>=H.deadline){Host.vote();commit()}
     else if(presence()!==n.sig)commit();
@@ -2519,6 +2525,7 @@ function cleanView(v){
   const votes=a=>Array.isArray(a)?a.map(x=>({from:seat(x.from),to:seat(x.to)})).filter(x=>x.from!=null&&x.to!=null):[];
   const c={...v,phase:PHASES.includes(v.phase)?v.phase:'lobby',code:cleanCode(v.code),you:seat(v.you)??0,round:+v.round||1,left:+v.left||0,
     players:v.players.map((p,i)=>({id:cleanPid(p.id)||'',n:cleanName(p.n)||String(i+1),c:cleanColor(p.c)||COLORS[i%COLORS.length],ph:!!p.ph,r:Math.max(0,Math.min(4,+p.r|0)),on:!!p.on,alive:!!p.alive}))};
+  c.pub=!!v.pub;c.auto=v.auto?1:0;
   c.mid=typeof v.mid==='string'&&/^[a-z0-9]{4,16}$/i.test(v.mid)?v.mid:'';
   c.muted=seat(v.muted);
   if(v.rules){c.rules={...DEFAULTS,...v.rules};for(const k of['disc','act','detFrom','tripleFrom'])c.rules[k]=+c.rules[k]||DEFAULTS[k]}
@@ -2605,7 +2612,7 @@ Object.assign(V,{
     body:`${u.msg?`<div class="panel say hush"><p>${tr(L,u.msg)}</p></div>`:''}<div class="cast homecast">${turner('doctor')}${turner('killer')}${turner('detective')}</div>${profileCard(L,u.busy)}${myProfile()?rankChip(L):''}
     <div class="panel say"><p>${tr(L,'on_onlineNote')}</p></div>${!ok?`<div class="panel err">${tr(L,'on_errSecure')}</div>`:window.claude?`<div class="panel err">${tr(L,'on_preview')}</div>`:''}${u.err?`<div class="panel err" role="alert">${tr(L,u.err)}</div>`:''}`,
     foot:(host&&host.H?btn('oResume',icon('play')+wait('saved',tr(L,'on_resume',{code:host.code})),'green',off):mine?btn('oRejoin',icon('play')+wait('saved',tr(L,'on_rejoin',{code:mine.code})),'green',off):'')+
-      btn('oCreate',icon('plus')+wait('create',tr(L,'on_create')),'',off)+btn('oForm',icon('talk')+tr(L,'on_join'),'blue',off)}},
+      btn('oSearch',icon('search')+tr(L,'mt_find'),'green',off)+btn('oCreate',icon('plus')+wait('create',tr(L,'on_create')),'',off)+btn('oForm',icon('talk')+tr(L,'on_join'),'blue',off)}},
   /* asked once, the first time this phone plays online; "Change" opens it again */
   o_name(){const L=S.settings.lang,u=S.ui,color=u.color||(u.color=COLORS[randInt(10)]);
     return{L,top:`<button type="button" class="icon" data-act="oBack" aria-label="${tr(L,'back')}">${icon('back','flip')}</button>${tag(tr(L,u.edit?'on_profile':'on_nameTitle'),'sun')}<span style="width:46px"></span>`,
@@ -2620,7 +2627,7 @@ Object.assign(V,{
     return{L,mode:'lobby',top:oBar(L,v,tag(tr(L,'on_lobby'),'sun')),
     body:`<div class="panel codebox"><div class="note">${tr(L,'on_share')}</div><div class="code" dir="ltr">${v.code}</div><div class="two">${btn('oCopy',tr(L,S.ui.copied==='code'?'on_copied':'on_copy'),'white small')}${web?btn('oShare',tr(L,S.ui.copied==='link'?'on_copied':'on_invite'),'blue small'):''}</div></div><div id="live"></div>`,
     live:`<div class="grid">${v.players.map((p,i)=>`<div class="pl still ${p.on?'':'off'}">${av(i)}<bdi>${esc(p.n)}${youAreHere(L,v,i)}</bdi><span class="pr" title="${tierName(L,p.r)}">${shield(p.r,'xs')}</span>${i===0?`<small class="host">${tr(L,'on_host')}</small>`:p.on?'':`<small>${tr(L,'on_offline')}</small>`}${v.host&&i?`<button type="button" class="kick" data-act="oSend" data-v="kick" data-k="${i}" aria-label="${tr(L,'on_remove')} ${esc(p.n)}">×</button>`:''}</div>`).join('')}</div>
-      <div class="onbg">${online<MIN_ONLINE?tr(L,'on_need',{n:online}):tr(L,'on_players',{n:v.players.length})}</div>`,
+      <div class="onbg">${online<MIN_ONLINE?tr(L,'on_need',{n:online}):tr(L,'on_players',{n:v.players.length})}</div>${v.pub?`<div class="onbg">${tr(L,v.auto?'mt_soon':'mt_autoNote')}</div>`:''}${v.host?btn('oPublic',icon('search')+tr(L,'mt_public')+': '+tr(L,v.pub?'mt_on':'mt_off'),v.pub?'green small':'white small'):''}`,
     foot:v.host?btn('oSetup',icon('gear')+tr(L,'on_setup'),'',online<MIN_ONLINE?'disabled':''):waitPill(tr(L,'on_waitStart'))}},
   o_setup(){const v=useView(),L=S.settings.lang,n=v.players.length,c={...S.setup,total:n},bad=specialRoles(c).length>n,away=v.players.some(p=>!p.on);
     return{L,mode:'setup',top:`<button type="button" class="icon" data-act="oLobby" aria-label="${tr(L,'back')}">${icon('back','flip')}</button>${tag(tr(L,'setup'),'sun')}<span style="width:46px"></span>`,
@@ -2765,6 +2772,91 @@ Object.assign(A,{
   oSend(v,k){send(v,k===undefined?undefined:+k)},
   oPick(){if(S.ui.pick==null)return;send('pick',S.ui.pick)},
   oVote(){if(S.ui.pick==null)return;send('vote',S.ui.pick)}
+});
+/* =================== find a match ===================
+   A host can make the room public: it announces itself on a shared topic of the same free message servers
+   (code, host name, how many are in). A phone that searches listens on all of them and shows the open rooms.
+   A public room starts by itself when enough players have come and nobody new arrives. */
+const PUB='mfcats/v1/pub/',AUTO_MIN=5,AUTO_WAIT=20000,AUTO_FULL=8;
+Object.assign(T.en,{mt_find:'Find a match',mt_title:'Find a match',mt_quick:'Quick match',mt_quickNote:'Join an open game, or start one for others. Public games begin by themselves when 5 or more players are in.',
+  mt_searching:'Searching…',mt_none:'No open games yet. Tap Quick match to start one.',mt_open:'Open games',mt_create:'Start a public game',mt_players:'{n} in the room',mt_public:'Public game',mt_on:'On',mt_off:'Off',
+  mt_autoNote:'Anyone can find this game. It begins by itself when 5 or more players are in.',mt_soon:'Starting soon…',mt_host:'Host'});
+Object.assign(T.fr,{mt_find:'Trouver une partie',mt_title:'Trouver une partie',mt_quick:'Partie rapide',mt_quickNote:'Rejoins une partie ouverte, ou lance-en une pour les autres. Les parties publiques commencent toutes seules à partir de 5 joueurs.',
+  mt_searching:'Recherche…',mt_none:'Aucune partie ouverte pour l’instant. Touche Partie rapide pour en lancer une.',mt_open:'Parties ouvertes',mt_create:'Lancer une partie publique',mt_players:'{n} dans le salon',mt_public:'Partie publique',mt_on:'Oui',mt_off:'Non',
+  mt_autoNote:'N’importe qui peut trouver cette partie. Elle commence toute seule à partir de 5 joueurs.',mt_soon:'Début imminent…',mt_host:'Hôte'});
+Object.assign(T.ar,{mt_find:'ابحث عن مباراة',mt_title:'ابحث عن مباراة',mt_quick:'مباراة سريعة',mt_quickNote:'انضم إلى لعبة مفتوحة، أو افتح واحدة للآخرين. الألعاب العامة تبدأ وحدها عند وجود 5 لاعبين أو أكثر.',
+  mt_searching:'جارٍ البحث…',mt_none:'لا توجد ألعاب مفتوحة الآن. اضغط «مباراة سريعة» لتفتح واحدة.',mt_open:'ألعاب مفتوحة',mt_create:'افتح لعبة عامة',mt_players:'{n} في الغرفة',mt_public:'لعبة عامة',mt_on:'مفعّل',mt_off:'متوقف',
+  mt_autoNote:'يمكن لأي شخص العثور على هذه اللعبة. تبدأ وحدها عند وجود 5 لاعبين أو أكثر.',mt_soon:'ستبدأ قريبا…',mt_host:'المضيف'});
+
+/* ----- the host: announce the room, start it when it is full enough ----- */
+function pubTick(n){
+  const H=n.H,now=Date.now();if(!H.pub||H.phase!=='lobby'){H.fill=0;return}
+  if(n.link&&now-(n.adAt||0)>=5000){n.adAt=now;n.link.publish(PUB+H.code,TE.encode(JSON.stringify({t:'ad',c:H.code,n:H.players.length,h:H.players[0].name,r:H.players[0].rk|0})))}
+  const on=H.players.filter((p,i)=>Host.isOn(i)).length,full=on===H.players.length&&on>=AUTO_MIN,was=!!H.fill;
+  if(!full)H.fill=0;
+  else{
+    if(!H.fill||H.fillN!==H.players.length){H.fill=now;H.fillN=H.players.length}
+    if(now-H.fill>=AUTO_WAIT||on>=AUTO_FULL){if(Host.start()){H.fill=0;commit();return}}
+  }
+  if(was!==!!H.fill)commit();
+}
+
+/* ----- the player: listen for announcements ----- */
+let SEARCH=null;
+function searchHear(s,server,bytes){
+  let m;try{m=JSON.parse(TD.decode(bytes))}catch(e){return}
+  if(!m||m.t!=='ad'||typeof m.c!=='string'||!validCode(m.c)||codeServer(m.c)!==server)return;
+  const n=Math.round(+m.n);if(!(n>=1&&n<=MAX_ONLINE))return;
+  const h=cleanName(m.h);if(!h)return;
+  s.rooms[m.c]={c:m.c,n,h,r:Math.max(0,Math.min(4,Math.round(+m.r)||0)),at:Date.now()};
+}
+function searchStart(){
+  if(SEARCH)return;const s=SEARCH={rooms:{},links:[],shown:''};
+  BROKERS.forEach((url,i)=>{try{const l=mqttLink(url,[PUB+'#'],(topic,b)=>searchHear(s,i,b),()=>{});s.links.push(l);l.ready.catch(()=>{})}catch(e){}});
+  s.timer=setInterval(()=>{
+    if(S.screen!=='o_search'||SEARCH!==s)return searchStop();
+    const now=Date.now();for(const c in s.rooms)if(now-s.rooms[c].at>14000)delete s.rooms[c];
+    const v=V.o_search();if(v.live!==s.shown){s.shown=v.live;const el=$('#live');if(el)el.innerHTML=v.live}
+  },1000);
+}
+function searchStop(){const s=SEARCH;if(!s)return;SEARCH=null;clearInterval(s.timer);s.links.forEach(l=>{try{l.close()}catch(e){}})}
+/* open rooms, the fullest first */
+const openRooms=()=>SEARCH?Object.values(SEARCH.rooms).filter(r=>r.n<MAX_ONLINE&&(!N||N.code!==r.c)).sort((a,b)=>b.n-a.n||b.at-a.at):[];
+const publicHost=(me,ui)=>createGame(me,ui).then(()=>{if(N&&N.H&&N.role==='host'){N.H.pub=true;N.H.fill=0;commit()}});
+
+Object.assign(V,{
+  o_search(){
+    const L=S.settings.lang,u=S.ui,rooms=openRooms(),busy=!!u.busy;
+    const live=rooms.length?`<div class="panel"><div class="h">${tr(L,'mt_open')}</div><div class="rooms">${rooms.map(r=>`<button type="button" class="room" data-act="oJoinRoom" data-v="${r.c}" ${busy?'disabled':''}>${shield(r.r,'xs')}<span><bdi>${esc(r.h)}</bdi><em>${tr(L,'mt_players',{n:r.n})}</em></span><b class="rc" dir="ltr">${r.c}</b></button>`).join('')}</div></div>`
+      :`<div class="onbg">${tr(L,busy?'mt_searching':'mt_none')}${busy?'<span class="dots"><i></i><i></i><i></i></span>':''}</div>`;
+    return{L,top:backBar('o_home',L,tag(tr(L,'mt_title'),'sun')),
+      body:`${u.err?`<div class="panel err" role="alert">${tr(L,u.err)}</div>`:''}<div class="panel say"><p>${tr(L,'mt_quickNote')}</p></div><div id="live"></div>`,live,
+      foot:btn('oQuick',icon('search')+tr(L,busy?'mt_searching':'mt_quick'),'green',busy?'disabled':'')+btn('oPublicNew',icon('plus')+tr(L,'mt_create'),'white small',busy?'disabled':'')};
+  }
+});
+Object.assign(A,{
+  oSearch(){
+    if(S.screen!=='o_home'||S.ui.busy||!canOnline())return;
+    if(!myProfile())return go(...nameScreen('home'));
+    go('o_search',{});searchStart();
+  },
+  oJoinRoom(code){
+    const ui=S.ui,me=myProfile();if(S.screen!=='o_search'||ui.busy||!me||!canOnline())return;
+    code=cleanCode(code);if(!validCode(code))return;
+    ui.busy='join';ui.err=null;render();joinGame({code,...me},ui).catch(e=>failed(ui,e));
+  },
+  oQuick(){
+    const ui=S.ui,me=myProfile();if(S.screen!=='o_search'||ui.busy||!me||!canOnline())return;
+    ui.busy='quick';ui.err=null;render();
+    /* give the announcements a few seconds to arrive, then join the best room or open one */
+    setTimeout(()=>{
+      if(S.ui!==ui||S.screen!=='o_search')return;
+      const best=openRooms()[0];
+      (best?joinGame({code:best.c,...me},ui):publicHost(me,ui)).catch(e=>failed(ui,e));
+    },3500);
+  },
+  oPublicNew(){const ui=S.ui,me=myProfile();if(S.screen!=='o_search'||ui.busy||!me||!canOnline())return;ui.busy='create';ui.err=null;render();publicHost(me,ui).catch(e=>failed(ui,e))},
+  oPublic(){const n=N;if(!n||n.role!=='host'||n.H.phase!=='lobby')return;n.H.pub=!n.H.pub;n.H.fill=0;n.adAt=0;commit()}
 });
 /* ---------- online: chat and voice ----------
    Chat goes through the host, which decides who may write and keeps the last messages.
