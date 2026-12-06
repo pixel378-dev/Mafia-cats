@@ -1846,7 +1846,7 @@ function renderModal(){
   const range=(k,label)=>`<div><label for="m_${k}">${label}</label><input type="range" id="m_${k}" data-k="${k}" min="0" max="100" step="5" value="${c[k]}"></div>`;
   const net=N&&(N.role==='host'?['on_endSure','on_yesEnd','on_endAll','on_menuHost']:['on_leaveSure','on_yesLeave','on_leave','on_menu']);
   if(S.modal==='welcome'){m.innerHTML=welcomePanel(L);return}
-  if(S.modal==='install'||S.modal==='installed'||S.modal==='apk'){m.innerHTML=installPanel(L);return}
+  if(S.modal==='install'||S.modal==='installed'||S.modal==='apk'||S.modal==='pc'){m.innerHTML=installPanel(L);return}
   m.innerHTML=`<div class="panel" role="dialog" aria-modal="true">${S.modal==='quit'?`<p class="h" style="text-align:center">${tr(L,net?net[0]:'quitSure')}</p>${btn('quitNow',tr(L,net?net[1]:'yesQuit'),'red small')}${btn('closeModal',tr(L,'keep'),'green small')}`:`<h2 class="h" style="text-align:center">${tr(L,net?net[3]:'paused')}</h2>${range('music',tr(L,'music'))}${range('sfx',tr(L,'sfx'))}${net?seg('lang',Object.entries(LANGS),c.lang,'olang'):''}${btn('closeModal',tr(L,net?'back':'resume'),'green')}${btn('askQuit',tr(L,net?net[2]:'quit'),'white small')}`}</div>`;
 }
 /* the countdown: write only what changed, in half steps */
@@ -3042,10 +3042,18 @@ Object.assign(T.ar,{app_install:'ثبّت التطبيق',app_title:'ضع الل
 Object.assign(T.en,{w_title:'Mafia Cats',w_ask:'How do you want to play?',w_play:'Play in browser',w_apk:'Download the app',w_apkSteps:['Open the downloaded file “mafia-cats.apk”.','If Android asks, allow installing from this browser.','If Google Play Protect asks to check the app, tap “Scan app” or “Install anyway”.','Open Mafia Cats from its icon, like your other apps.']});
 Object.assign(T.fr,{w_title:'Mafia Cats',w_ask:'Comment veux-tu jouer ?',w_play:'Jouer dans le navigateur',w_apk:'Télécharger l’appli',w_apkSteps:['Ouvre le fichier téléchargé « mafia-cats.apk ».','Si Android le demande, autorise l’installation depuis ce navigateur.','Si Google Play Protect propose de vérifier l’appli, touche « Analyser » ou « Installer quand même ».','Ouvre Mafia Cats avec son icône, comme tes autres applis.']});
 Object.assign(T.ar,{w_title:'Mafia Cats',w_ask:'كيف تريد اللعب؟',w_play:'العب في المتصفح',w_apk:'نزّل التطبيق',w_apkSteps:['افتح الملف المحمّل «mafia-cats.apk».','إذا طلب أندرويد، اسمح بالتثبيت من هذا المتصفح.','إذا طلب Google Play Protect فحص التطبيق، اضغط «فحص» أو «تثبيت على أي حال».','افتح Mafia Cats من أيقونته مثل بقية التطبيقات.']});
+Object.assign(T.en,{w_pcSteps:['Open the downloaded file “Mafia-Cats-Setup.exe”.','If Windows says “Windows protected your PC”, click “More info”, then “Run anyway”.','Open Mafia Cats from the desktop icon or the Start menu.']});
+Object.assign(T.fr,{w_pcSteps:['Ouvre le fichier téléchargé « Mafia-Cats-Setup.exe ».','Si Windows affiche « Windows a protégé votre ordinateur », clique sur « Informations complémentaires » puis « Exécuter quand même ».','Ouvre Mafia Cats depuis l’icône du bureau ou le menu Démarrer.']});
+Object.assign(T.ar,{w_pcSteps:['افتح الملف المحمّل «Mafia-Cats-Setup.exe».','إذا ظهرت رسالة «Windows protected your PC» اضغط «More info» ثم «Run anyway».','افتح Mafia Cats من أيقونة سطح المكتب أو من قائمة Start.']});
 const DOWNLOAD_PAGE='https://pixel378-dev.github.io/Mafia-cats/';
 const isIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* on any other website (Netlify, say) the download button opens the download page; iPhones keep their own steps */
-const viaPage=()=>isApp()&&!nativeApp()&&!isIphone()&&/^https:$/.test(location.protocol);
+const onHome=()=>location.hostname==='pixel378-dev.github.io';
+const viaPage=()=>isApp()&&!nativeApp()&&!isIphone()&&/^https:$/.test(location.protocol)&&!onHome();
+/* on the home page itself: the real files, straight from GitHub (Android phone: the app; Windows computer: the installer) */
+const APK_URL='https://github.com/pixel378-dev/Mafia-cats/releases/latest/download/mafia-cats.apk',EXE_URL='https://github.com/pixel378-dev/Mafia-cats/releases/download/pc-latest/Mafia-Cats-Setup.exe';
+const dlKind=()=>!isApp()||nativeApp()||!onHome()?'':/Android/.test(navigator.userAgent)?'apk':/Windows/.test(navigator.userAgent)?'pc':'';
+function fetchFile(url){const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 let apkReady=false;
 const isAndroid=()=>/Android/.test(navigator.userAgent);
 /* is there a real app file next to this page? (a web server may answer with the page itself, so check the type) */
@@ -3062,18 +3070,19 @@ function installButton(L){
 /* what the pop-up says: how to install on this kind of phone, or that it is done */
 function welcomePanel(L){
   const first=(apkReady||installAsk)?'green':'white';
-  return `<div class="panel" role="dialog" aria-modal="true"><h2 class="h" style="text-align:center">${tr(L,'w_title')}</h2><p style="text-align:center">${tr(L,'w_ask')}</p>${btn('install',icon('download')+' '+tr(L,apkReady||viaPage()?'w_apk':'app_install'),viaPage()?'green':first)}${btn('closeModal',tr(L,'w_play'),'white')}</div>`;
+  return `<div class="panel" role="dialog" aria-modal="true"><h2 class="h" style="text-align:center">${tr(L,'w_title')}</h2><p style="text-align:center">${tr(L,'w_ask')}</p>${btn('install',icon('download')+' '+tr(L,apkReady||viaPage()||dlKind()?'w_apk':'app_install'),viaPage()||dlKind()?'green':first)}${btn('closeModal',tr(L,'w_play'),'white')}</div>`;
 }
 function installPanel(L){
   const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const inside=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Snapchat|TikTok|musical_ly|Line\/|; wv\)/.test(ua);
-  const body=S.modal==='apk'?`<ol class="howlist">${tr(L,'w_apkSteps').map(x=>`<li>${x}</li>`).join('')}</ol>`:S.modal==='installed'?`<p style="text-align:center">${tr(L,'app_done')}</p>`
+  const body=S.modal==='pc'?`<ol class="howlist">${tr(L,'w_pcSteps').map(x=>`<li>${x}</li>`).join('')}</ol>`:S.modal==='apk'?`<ol class="howlist">${tr(L,'w_apkSteps').map(x=>`<li>${x}</li>`).join('')}</ol>`:S.modal==='installed'?`<p style="text-align:center">${tr(L,'app_done')}</p>`
     :`${inside?`<p class="err">${tr(L,'app_browser')}</p>`:''}<ol class="howlist">${tr(L,ios?'app_ios':/Android/.test(ua)?'app_android':'app_other').map(x=>`<li>${x}</li>`).join('')}</ol>`;
   return `<div class="panel" role="dialog" aria-modal="true"><h2 class="h" style="text-align:center">${tr(L,'app_title')}</h2>${body}${btn('closeModal',tr(L,'close'),'green small')}</div>`;
 }
 Object.assign(A,{
   install(){
     if(viaPage()){location.href=DOWNLOAD_PAGE;return}
+    const k=dlKind();if(k){fetchFile(k==='apk'?APK_URL:EXE_URL);S.modal=k==='apk'?'apk':'pc';renderModal();return}
     if(apkReady){const a=document.createElement('a');a.href='mafia-cats.apk';a.download='mafia-cats.apk';document.body.appendChild(a);a.click();a.remove();S.modal='apk';renderModal();return}
     const ask=installAsk;if(!ask){S.modal='install';renderModal();return}
     installAsk=null;S.modal=null;renderModal();ask.prompt();   /* the browser's own "Install?" box; it can be shown once */
