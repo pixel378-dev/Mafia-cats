@@ -29,6 +29,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls pc/dist
-          gh release view pc-latest *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create pc-latest --title "Mafia Cats for PC" --notes "Mafia-Cats-Setup.exe installs the game. Mafia-Cats-Portable.exe runs without installing." }
+          gh release view pc-latest >/dev/null 2>&1 || gh release create pc-latest --title "Mafia Cats for PC" --notes "Mafia-Cats-Setup.exe installs the game. Mafia-Cats-Portable.exe runs without installing."
           gh release upload pc-latest pc/dist/Mafia-Cats-Setup.exe pc/dist/Mafia-Cats-Portable.exe --clobber
