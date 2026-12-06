@@ -367,7 +367,7 @@ body:has(.card3d) .moon{opacity:0}
 /* reveal choreography */
 .card3d.reveal{animation:none!important}
 .card3d.reveal .inner{animation:spinreveal 1.15s cubic-bezier(.3,.8,.25,1) both}
-@keyframes spinreveal{0%{transform:rotateY(0) scale(1)}12%{transform:rotateY(-14deg) scale(.93)}55%{transform:rotateY(380deg) scale(1.13) translateY(-16px)}100%{transform:rotateY(540deg) scale(1)}}
+@keyframes spinreveal{0%{transform:rotateY(0) scale(1)}14%{transform:rotateY(-12deg) scale(.94)}62%{transform:rotateY(192deg) scale(1.1) translateY(-14px)}100%{transform:rotateY(180deg) scale(1)}}
 .shock{position:absolute;left:50%;top:42%;width:120px;height:120px;margin:-60px;border:8px solid #fff3b0;border-radius:50%;opacity:0;pointer-events:none}
 .card3d.reveal .shock{animation:shock .8s .72s ease-out}
 .card3d.special.reveal .shock{animation:shock .8s .72s ease-out 2}
@@ -1846,7 +1846,8 @@ function renderModal(){
   const range=(k,label)=>`<div><label for="m_${k}">${label}</label><input type="range" id="m_${k}" data-k="${k}" min="0" max="100" step="5" value="${c[k]}"></div>`;
   const net=N&&(N.role==='host'?['on_endSure','on_yesEnd','on_endAll','on_menuHost']:['on_leaveSure','on_yesLeave','on_leave','on_menu']);
   if(S.modal==='welcome'){m.innerHTML=welcomePanel(L);return}
-  if(S.modal==='install'||S.modal==='installed'||S.modal==='apk'||S.modal==='pc'){m.innerHTML=installPanel(L);return}
+  if(S.modal==='pick'){m.innerHTML=pickPanel(L);return}
+  if(S.modal==='install'||S.modal==='installed'||S.modal==='apk'||S.modal==='pc'||S.modal==='ios'){m.innerHTML=installPanel(L);return}
   m.innerHTML=`<div class="panel" role="dialog" aria-modal="true">${S.modal==='quit'?`<p class="h" style="text-align:center">${tr(L,net?net[0]:'quitSure')}</p>${btn('quitNow',tr(L,net?net[1]:'yesQuit'),'red small')}${btn('closeModal',tr(L,'keep'),'green small')}`:`<h2 class="h" style="text-align:center">${tr(L,net?net[3]:'paused')}</h2>${range('music',tr(L,'music'))}${range('sfx',tr(L,'sfx'))}${net?seg('lang',Object.entries(LANGS),c.lang,'olang'):''}${btn('closeModal',tr(L,net?'back':'resume'),'green')}${btn('askQuit',tr(L,net?net[2]:'quit'),'white small')}`}</div>`;
 }
 /* the countdown: write only what changed, in half steps */
@@ -3045,14 +3046,18 @@ Object.assign(T.ar,{w_title:'Mafia Cats',w_ask:'كيف تريد اللعب؟',w_
 Object.assign(T.en,{w_pcSteps:['Open the downloaded file “Mafia-Cats-Setup.exe”.','If Windows says “Windows protected your PC”, click “More info”, then “Run anyway”.','Open Mafia Cats from the desktop icon or the Start menu.']});
 Object.assign(T.fr,{w_pcSteps:['Ouvre le fichier téléchargé « Mafia-Cats-Setup.exe ».','Si Windows affiche « Windows a protégé votre ordinateur », clique sur « Informations complémentaires » puis « Exécuter quand même ».','Ouvre Mafia Cats depuis l’icône du bureau ou le menu Démarrer.']});
 Object.assign(T.ar,{w_pcSteps:['افتح الملف المحمّل «Mafia-Cats-Setup.exe».','إذا ظهرت رسالة «Windows protected your PC» اضغط «More info» ثم «Run anyway».','افتح Mafia Cats من أيقونة سطح المكتب أو من قائمة Start.']});
+Object.assign(T.en,{w_pick:'Choose your device',w_android:'Android phone',w_pc:'Windows computer',w_ios:'iPhone / iPad'});
+Object.assign(T.fr,{w_pick:'Choisis ton appareil',w_android:'Téléphone Android',w_pc:'Ordinateur Windows',w_ios:'iPhone / iPad'});
+Object.assign(T.ar,{w_pick:'اختر جهازك',w_android:'هاتف أندرويد',w_pc:'كمبيوتر ويندوز',w_ios:'آيفون / آيباد'});
 const DOWNLOAD_PAGE='https://pixel378-dev.github.io/Mafia-cats/';
 const isIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* on any other website (Netlify, say) the download button opens the download page; iPhones keep their own steps */
 const onHome=()=>location.hostname==='pixel378-dev.github.io';
-const viaPage=()=>isApp()&&!nativeApp()&&!isIphone()&&/^https:$/.test(location.protocol)&&!onHome();
+const viaPage=()=>false;
 /* on the home page itself: the real files, straight from GitHub (Android phone: the app; Windows computer: the installer) */
 const APK_URL='https://github.com/pixel378-dev/Mafia-cats/releases/latest/download/mafia-cats.apk',EXE_URL='https://github.com/pixel378-dev/Mafia-cats/releases/download/pc-latest/Mafia-Cats-Setup.exe';
-const dlKind=()=>!isApp()||nativeApp()||!onHome()?'':/Android/.test(navigator.userAgent)?'apk':/Windows/.test(navigator.userAgent)?'pc':'';
+const dlKind=()=>isApp()&&!nativeApp()?'pick':'';
+const mine=()=>isIphone()?'ios':/Android/.test(navigator.userAgent)?'apk':/Windows/.test(navigator.userAgent)?'pc':'';
 function fetchFile(url){const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 let apkReady=false;
 const isAndroid=()=>/Android/.test(navigator.userAgent);
@@ -3072,17 +3077,26 @@ function welcomePanel(L){
   const first=(apkReady||installAsk)?'green':'white';
   return `<div class="panel" role="dialog" aria-modal="true"><h2 class="h" style="text-align:center">${tr(L,'w_title')}</h2><p style="text-align:center">${tr(L,'w_ask')}</p>${btn('install',icon('download')+' '+tr(L,apkReady||viaPage()||dlKind()?'w_apk':'app_install'),viaPage()||dlKind()?'green':first)}${btn('closeModal',tr(L,'w_play'),'white')}</div>`;
 }
+function pickPanel(L){
+  const me=mine(),row=(k,ic,key)=>btn('pick',icon(ic)+' '+tr(L,key),me===k?'green':'white',`data-k="${k}"`);
+  const rows=[['apk','download','w_android'],['pc','download','w_pc'],['ios','download','w_ios']].sort((a,b)=>(b[0]===me)-(a[0]===me));
+  return `<div class="panel" role="dialog" aria-modal="true"><h2 class="h" style="text-align:center">${tr(L,'w_pick')}</h2>${rows.map(r=>row(...r)).join('')}${btn('closeModal',tr(L,'close'),'white small')}</div>`;
+}
 function installPanel(L){
-  const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const ua=navigator.userAgent,ios=S.modal==='ios'||/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const inside=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Snapchat|TikTok|musical_ly|Line\/|; wv\)/.test(ua);
   const body=S.modal==='pc'?`<ol class="howlist">${tr(L,'w_pcSteps').map(x=>`<li>${x}</li>`).join('')}</ol>`:S.modal==='apk'?`<ol class="howlist">${tr(L,'w_apkSteps').map(x=>`<li>${x}</li>`).join('')}</ol>`:S.modal==='installed'?`<p style="text-align:center">${tr(L,'app_done')}</p>`
     :`${inside?`<p class="err">${tr(L,'app_browser')}</p>`:''}<ol class="howlist">${tr(L,ios?'app_ios':/Android/.test(ua)?'app_android':'app_other').map(x=>`<li>${x}</li>`).join('')}</ol>`;
   return `<div class="panel" role="dialog" aria-modal="true"><h2 class="h" style="text-align:center">${tr(L,'app_title')}</h2>${body}${btn('closeModal',tr(L,'close'),'green small')}</div>`;
 }
 Object.assign(A,{
+  pick(v,k){
+    if(k==='apk'){fetchFile(APK_URL);S.modal='apk'}else if(k==='pc'){fetchFile(EXE_URL);S.modal='pc'}else S.modal='ios';
+    renderModal();
+  },
   install(){
     if(viaPage()){location.href=DOWNLOAD_PAGE;return}
-    const k=dlKind();if(k){fetchFile(k==='apk'?APK_URL:EXE_URL);S.modal=k==='apk'?'apk':'pc';renderModal();return}
+    if(dlKind()){S.modal='pick';renderModal();return}
     if(apkReady){const a=document.createElement('a');a.href='mafia-cats.apk';a.download='mafia-cats.apk';document.body.appendChild(a);a.click();a.remove();S.modal='apk';renderModal();return}
     const ask=installAsk;if(!ask){S.modal='install';renderModal();return}
     installAsk=null;S.modal=null;renderModal();ask.prompt();   /* the browser's own "Install?" box; it can be shown once */
