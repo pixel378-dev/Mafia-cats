@@ -3045,7 +3045,7 @@ Object.assign(T.ar,{w_title:'Mafia Cats',w_ask:'كيف تريد اللعب؟',w_
 const DOWNLOAD_PAGE='https://pixel378-dev.github.io/Mafia-cats/';
 const isIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* on any other website (Netlify, say) the download button opens the download page; iPhones keep their own steps */
-const viaPage=()=>isApp()&&!nativeApp()&&!isIphone()&&/^https:$/.test(location.protocol)&&!/(^|\.)github\.io$/.test(location.hostname);
+const viaPage=()=>isApp()&&!nativeApp()&&!isIphone()&&/^https:$/.test(location.protocol);
 let apkReady=false;
 const isAndroid=()=>/Android/.test(navigator.userAgent);
 /* is there a real app file next to this page? (a web server may answer with the page itself, so check the type) */
