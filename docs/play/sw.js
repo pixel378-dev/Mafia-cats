@@ -1,6 +1,6 @@
 /* Mafia Cats: keeps the game on the phone, so the app opens fast and without internet.
    Online games still need internet. */
-const VERSION='mafia-8025002dcdb3',FONTS='mafia-fonts',CSS='https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lilita+One&family=Lalezar&display=swap';
+const VERSION='mafia-17f246a4c1f5',FONTS='mafia-fonts',CSS='https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Baloo+Bhaijaan+2:wght@500;700;800&family=Lilita+One&family=Lalezar&display=swap';
 const FILES=['./','manifest.webmanifest','icon-192.png','icon-512.png','maskable-512.png','apple-touch-icon.png'];
 const SLOW=4000;   /* after this long, open the saved copy and fetch the new one behind it */
 

@@ -2047,7 +2047,7 @@ const SHIELDS=`<symbol id="rk-unranked" viewBox="0 0 128 128"><g><g><path d="M63
    Online matches only (a phone passed around the table cannot say who is who). Every phone keeps its own score.
    Five shields: Unranked (placement) → Bronze → Gold → Ruby → Platinum. */
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true">'+SHIELDS+'</svg>');
-const RANK_IDS=['unranked','bronze','gold','ruby','platinum'],RANK_MIN=[0,0,100,250,450],PLACEMENT=3,RP_WIN=25,RP_LOSS=15,RP_QUIT=20;
+const RANK_IDS=['unranked','bronze','gold','platinum','ruby'],RANK_MIN=[0,0,100,250,450],PLACEMENT=3,RP_WIN=25,RP_LOSS=15,RP_QUIT=20;
 Object.assign(T.en,{rk_title:'Ranks',rk_unranked:'Unranked',rk_pl:'Placement',rk_bronze:'Bronze',rk_gold:'Gold',rk_ruby:'Ruby',rk_platinum:'Platinum',rk_rp:'RP',
   rk_place:'Placement: {n} of {m} online matches',rk_need:'Play {n} more online match(es) to get your first rank.',rk_next:'{n} RP to {name}',rk_top:'Top rank reached!',
   rk_ladder:'The ladder',rk_rules:'How it works',rk_hist:'Last matches',rk_win:'Win',rk_loss:'Loss',rk_quit:'Left early',rk_none:'No ranked matches yet.',
