@@ -3055,7 +3055,7 @@ const isIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.plat
 const onHome=()=>location.hostname==='pixel378-dev.github.io';
 const viaPage=()=>false;
 /* on the home page itself: the real files, straight from GitHub (Android phone: the app; Windows computer: the installer) */
-const APK_URL='https://github.com/pixel378-dev/Mafia-cats/releases/latest/download/mafia-cats.apk',EXE_URL='https://github.com/pixel378-dev/Mafia-cats/releases/download/pc-latest/Mafia-Cats-Setup.exe';
+const APK_URL='https://github.com/pixel378-dev/Mafia-cats/releases/download/latest/mafia-cats.apk',EXE_URL='https://github.com/pixel378-dev/Mafia-cats/releases/download/pc-latest/Mafia-Cats-Setup.exe';
 const dlKind=()=>isApp()&&!nativeApp()?'pick':'';
 const mine=()=>isIphone()?'ios':/Android/.test(navigator.userAgent)?'apk':/Windows/.test(navigator.userAgent)?'pc':'';
 function fetchFile(url){const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
