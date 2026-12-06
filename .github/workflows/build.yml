@@ -2,6 +2,7 @@ name: Build Android app
 on:
   push:
     branches: [main, master]
+    paths: ['app/**', 'build.gradle', 'settings.gradle', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -35,5 +36,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk mafia-cats.apk
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest mafia-cats.apk --title "Mafia Cats" --notes "Download mafia-cats.apk and open it on your Android phone."
+          # keep the release in place and swap only the file, so the download link never 404s while building
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Mafia Cats" --notes "Download mafia-cats.apk and open it on your Android phone."
+          gh release upload latest mafia-cats.apk --clobber
