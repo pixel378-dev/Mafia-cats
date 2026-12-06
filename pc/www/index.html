@@ -3116,7 +3116,14 @@ function stepBack(){
   if(S.screen!=='menu')tap('#app .top [data-act="nav"]')||tap('#app .top [data-act="oBack"]')||tap('#app [data-act="pauseMenu"]');
 }
 if(isApp()){
-  if(!nativeApp()&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
+  if(!nativeApp()&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+    const had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      /* an open tab asks for a newer version when it comes back to the front, and starts it at once if nobody is in a game */
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+    }).catch(e=>console.warn(e));
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&S.screen==='menu'&&!S.g&&!S.online)location.reload()});
+  }
   checkApk();
   /* the first thing people see on the website: install, or just play */
   try{if(!standalone()&&!location.hash&&!sessionStorage.getItem('mafia.welcome')){sessionStorage.setItem('mafia.welcome','1');S.modal='welcome';setTimeout(()=>{if(S.modal==='welcome')renderModal()},0)}}catch(e){}
