@@ -2503,7 +2503,7 @@ function quitOnline(){
   const say=n.role==='host'?(async()=>n.link.publish(n.topic+'/all',joinBytes([0],await seal(n.room,{t:'end'}))))
     :(async()=>n.pair&&n.link.publish(n.topic+'/h',joinBytes([1],TE.encode(n.pid),await seal(n.pair,{t:'bye'}))));
   if(n.role==='host')store.set('mafia.host',null);
-  else if(!n.view||n.view.phase==='lobby'||n.view.phase==='victory')store.set('mafia.join',null);   /* mid-match: keep it, to come back */
+  else store.set('mafia.join',null);   /* pressing leave is final: no "Rejoin" button afterwards (closing the app by accident still keeps it) */
   /* say goodbye before closing */
   n.outbox=n.outbox.then(say).catch(()=>{}).then(()=>n.link.close());
   clearInterval(n.tick);clearTimeout(n.flush);N=null;stopTalk(n);$('#net').hidden=true;
