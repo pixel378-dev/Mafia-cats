@@ -1588,6 +1588,8 @@ const roleId=(g,r)=>g.players.findIndex(p=>p.role===r);
 /* order of the phone: around the table, starting so that the Assistant always plays before the Killer */
 function passIds(g){const a=aliveIds(g),k=a.findIndex(i=>i>=g.start);return k>0?a.slice(k).concat(a.slice(0,k)):a}
 function setPassStart(g){g.start=0;const a=roleId(g,'assistant'),k=roleId(g,'killer');if(g.rules.killerSees!=='yes'||a<0)return;const n=g.players.length;g.start=(k+1+randInt((a-k+n)%n))%n}
+/* what a Detective sees when he looks at a player: the Forger shows a fake, ordinary role */
+const seenRole=(g,i)=>g.players[i].role==='forger'?'normal':g.players[i].role;
 const inMatch=(g,r)=>g.deck.includes(r);
 function checkKillerWin(g){const k=g.players[roleId(g,'killer')];if(!g.winner&&k.alive&&aliveIds(g).length<=2)g.winner='killer'}
 function resolveNight(g){
@@ -1781,7 +1783,7 @@ action(){const g=S.g,i=passIds(g)[g.turn],p=g.players[i],L=p.lang,u=S.ui,others=
   else if(p.role==='detective'&&g.round<g.rules.detFrom)body+=say(tr(L,'detLater',{n:g.rules.detFrom}));
   else if(p.role==='forger'){
     const f=u.forge,asRole={detective:'detective',doctor:'doctor',mute:'assistant'}[f];
-    if(u.done==='inv')body=flipCard(g.players[u.pick].role,L,{on:u.flipped,heading:tr(L,'isRole',{name:nm(u.pick)}),rules:g.rules}),foot=u.flipped?next:'';
+    if(u.done==='inv')body=flipCard(seenRole(g,u.pick),L,{on:u.flipped,heading:tr(L,'isRole',{name:nm(u.pick)}),rules:g.rules}),foot=u.flipped?next:'';
     else if(u.done==='triple')body+=say(tr(L,'fg_tripleDone'));
     else if(u.done==='skip')body+=say(tr(L,'skipped'));
     else if(u.done)body+=say(tr(L,'locked'));
@@ -1790,8 +1792,8 @@ action(){const g=S.g,i=passIds(g)[g.turn],p=g.players[i],L=p.lang,u=S.ui,others=
     else{body+=`<div class="onbg">${tr(L,'fg_as',{role:tr(L,asRole)})}</div>`;
       choose(f==='doctor'?'pickSave':f==='mute'?'pickMute':'pickInv',f==='doctor'?aliveIds(g):others,btn('actSkip',tr(L,'fg_not'),'white small'),markOf[asRole])}
   }else if(p.role==='detective'){
-    const past=g.findings.length?`<div class="panel"><div class="h">${tr(L,'pastInv')}</div>${g.findings.map(f=>`<div>${nm(f.who)}: ${tr(L,g.players[f.who].role)}</div>`).join('')}</div>`:'';
-    if(u.done==='inv'){body=flipCard(g.players[u.pick].role,L,{on:u.flipped,heading:tr(L,'isRole',{name:nm(u.pick)}),rules:g.rules});if(!u.flipped)foot=''}
+    const past=g.findings.length?`<div class="panel"><div class="h">${tr(L,'pastInv')}</div>${g.findings.map(f=>`<div>${nm(f.who)}: ${tr(L,seenRole(g,f.who))}</div>`).join('')}</div>`:'';
+    if(u.done==='inv'){body=flipCard(seenRole(g,u.pick),L,{on:u.flipped,heading:tr(L,'isRole',{name:nm(u.pick)}),rules:g.rules});if(!u.flipped)foot=''}
     else if(u.done)body+=say(tr(L,'skipped'))+past;
     else if(g.inv<=0)body+=say(tr(L,'noInv'))+past;
     else{body+=`<div class="onbg">${tr(L,'invLeft',{n:g.inv})}</div>`;choose('pickInv',others,btn('actSkip',tr(L,'skip'),'white small'));body+=past}
@@ -2342,9 +2344,9 @@ const Host={
     if(H.phase==='night'){
       const m=v.me,job=m.job=this.job(seat);m.done=!!H.done[seat];m.cands=job==='dead'?[]:this.targets(seat);v.count=count();
       if(p.role==='forger'&&p.alive){m.fj=H.fj;m.used=!!g.forged;
-        if(job==='seen')m.checked={who:H.fchecked,role:g.players[H.fchecked].role}}
-      if(p.role==='detective'&&p.alive){m.findings=g.findings.map(f=>({who:f.who,role:g.players[f.who].role}));m.inv=g.inv;
-        if(job==='seen')m.checked={who:H.checked,role:g.players[H.checked].role};
+        if(job==='seen')m.checked={who:H.fchecked,role:seenRole(g,H.fchecked)}}
+      if(p.role==='detective'&&p.alive){m.findings=g.findings.map(f=>({who:f.who,role:seenRole(g,f.who)}));m.inv=g.inv;
+        if(job==='seen')m.checked={who:H.checked,role:seenRole(g,H.checked)};
         if(job==='decoy')m.note=g.round<g.rules.detFrom?'later':'noInv'}
       const as=roleId(g,'assistant');
       if(p.role==='killer'&&p.alive&&g.rules.killerSees==='yes'&&as>=0)m.partner={i:as,alive:g.players[as].alive,done:!!H.done[as],mute:g.act.mute??null};
