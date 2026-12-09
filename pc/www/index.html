@@ -1588,8 +1588,8 @@ const roleId=(g,r)=>g.players.findIndex(p=>p.role===r);
 /* order of the phone: around the table, starting so that the Assistant always plays before the Killer */
 function passIds(g){const a=aliveIds(g),k=a.findIndex(i=>i>=g.start);return k>0?a.slice(k).concat(a.slice(0,k)):a}
 function setPassStart(g){g.start=0;const a=roleId(g,'assistant'),k=roleId(g,'killer');if(g.rules.killerSees!=='yes'||a<0)return;const n=g.players.length;g.start=(k+1+randInt((a-k+n)%n))%n}
-/* what a Detective sees when he looks at a player: the Forger shows a fake, ordinary role */
-const seenRole=(g,i)=>g.players[i].role==='forger'?'normal':g.players[i].role;
+/* what a Detective sees when he looks at a player: in the round the Forger copies a role, he shows that role instead of Forger */
+const seenRole=(g,i)=>g.players[i].role==='forger'&&g.fRole&&g.fRound===g.round?g.fRole:g.players[i].role;
 const inMatch=(g,r)=>g.deck.includes(r);
 function checkKillerWin(g){const k=g.players[roleId(g,'killer')];if(!g.winner&&k.alive&&aliveIds(g).length<=2)g.winner='killer'}
 function resolveNight(g){
@@ -1989,7 +1989,7 @@ const A={
       if(f==='doctor')g.act.save2=t;else if(f==='assistant')g.act.mute2=t;else{S.ui.done='inv';render(true);return}}
     S.ui.done='ok';render(true);
   },
-  actSkip(){S.ui.done='skip';S.ui.pick=null;render(true)},
+  actSkip(){if(S.g&&!S.g.forged)S.g.fRound=0;S.ui.done='skip';S.ui.pick=null;render(true)},
   turnDone(){
     const g=S.g,i=passIds(g)[g.turn],r=g.players[i].role;
     if(Date.now()<S.ui.until)return;
@@ -2100,6 +2100,7 @@ Object.assign(A,{
   /* one phone: he picked a power for tonight */
   forge(v){
     const g=S.g,u=S.ui;if(S.screen!=='action'||u.done||u.forge||g.forged||!FORGE.includes(v))return;
+    g.fRole=v;g.fRound=g.round;                     /* for this round a Detective sees the role he copied */
     if(v==='oumda'){g.forged=true;g.forgeVote=g.round;u.done='triple';render(true);return}
     u.forge=v;u.pick=null;render();
   }
@@ -2313,9 +2314,10 @@ const Host={
       let done=false;
       if(a==='pick')done=this.nightPick(seat,t);
       else if(a==='forge'&&!H.done[seat]&&this.job(seat)==='forge'&&FORGE[t]){
+        g.fRole=FORGE[t];g.fRound=g.round;
         if(FORGE[t]==='oumda'){g.forged=true;g.forgeVote=g.round;H.done[seat]=true;H.fj='oumda'}else H.fj=FORGE[t];
         done=true}
-      else if(a==='skip'&&!H.done[seat]&&['mute','check','forge'].includes(this.job(seat))||(g.players[seat].role==='forger'&&this.job(seat)==='save'))done=H.done[seat]=true;
+      else if(a==='skip'&&!H.done[seat]&&(['mute','check','forge'].includes(this.job(seat))||(g.players[seat].role==='forger'&&this.job(seat)==='save'))){done=H.done[seat]=true;if(g.players[seat].role==='forger'&&!g.forged)g.fRound=0}
       else if(a==='done'&&!H.done[seat]&&this.job(seat)==='seen')done=H.done[seat]=true;
       if(done&&!this.needed().length)this.endNight();
       return done;
