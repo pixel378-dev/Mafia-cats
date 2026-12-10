@@ -866,6 +866,38 @@ body.beach #amb,body.beach .frond{display:none!important}
 .steps span{color:#9a9285}.steps span.on{background:var(--sun);color:var(--k)}.steps span.done{color:var(--k)}
 button.icon{background:var(--card)!important;background-image:none!important;border:2px solid var(--k)!important;box-shadow:0 3px 0 var(--k)!important;border-radius:14px!important}
 .log li{background:#fff;border:2px solid var(--k);box-shadow:0 3px 0 var(--k);border-radius:16px}
+
+/* ================= night-glass skin: dark frosted cards, light text, bright accents ================= */
+:root{--t:#f4f1ea;--glass:rgba(13,17,36,.74);--edge:rgba(255,255,255,.16)}
+.panel,.how,.log li,.pl,.chip,.mincard,.steps,.onbg{--ink:var(--t);color:var(--t)}
+.panel,.how,.log li,.pl,.chip,.mincard{background:var(--glass)!important;border:1.5px solid var(--edge)!important;box-shadow:0 10px 28px rgba(0,0,0,.38)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.panel{border-radius:22px}.panel.hush{background:rgba(40,44,66,.7)!important}
+.pl{box-shadow:0 6px 16px rgba(0,0,0,.32)!important}
+.pl[aria-pressed=true]{--ink:#1c1a2e;color:#1c1a2e;background:var(--sun)!important;border-color:var(--sun)!important;box-shadow:0 0 0 3px rgba(255,201,60,.35),0 8px 20px rgba(0,0,0,.4)!important}
+.tag,.tag.sun{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid var(--edge);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.onbg{background:rgba(255,201,60,.16);border:1.5px solid rgba(255,201,60,.5);color:#ffe9a8}
+.steps{background:var(--glass);border:1.5px solid var(--edge);box-shadow:0 6px 16px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.steps b{background:var(--sun);color:#1c1a2e}.steps span{color:rgba(255,255,255,.5)}.steps span.on{background:var(--sun);color:#1c1a2e}.steps span.done{color:#fff}
+button.icon{background:var(--glass)!important;color:#fff!important;border:1.5px solid var(--edge)!important;box-shadow:0 6px 16px rgba(0,0,0,.35)!important}
+.btn{border:0;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.4),0 10px 24px rgba(0,0,0,.3)!important}
+.btn{background:linear-gradient(#ff6a5c,#f0402f)!important}
+.btn.green{background:linear-gradient(#52e39a,#2fc274)!important;color:#0d2a1c}
+.btn.blue{background:linear-gradient(#63c7ff,#2f9cf0)!important;color:#07253f}
+.btn.white{background:rgba(255,255,255,.92)!important;color:#1c1a2e}
+.btn.red{background:linear-gradient(#a8352d,#7c1f19)!important}
+.btn:disabled{background:rgba(255,255,255,.14)!important;color:rgba(255,255,255,.4);box-shadow:none!important}
+.btn:active:not(:disabled){box-shadow:0 1px 0 rgba(0,0,0,.4)!important}
+.seg button{background:rgba(255,255,255,.08);border:1.5px solid var(--edge);color:var(--t)}
+.seg button[aria-pressed=true]{background:var(--sun);color:#1c1a2e;border-color:var(--sun)}
+.row+.row,.field+.field{border-top:1px solid rgba(255,255,255,.12)}
+.note,.panel .h{color:inherit}.note{opacity:.7}
+input[type=text],input:not([type]),input[type=search]{background:#fff;color:#1c1a2e}
+.peek{background:rgba(255,255,255,.1);border:1.5px solid var(--edge);box-shadow:none}
+.log li button{color:var(--t)}
+
+.choice{background:rgba(255,255,255,.08)!important;border:1.5px solid var(--edge)!important;box-shadow:none!important;color:var(--t);--ink:var(--t)}
+.choice[aria-pressed=true]{background:rgba(255,201,60,.2)!important;border-color:var(--sun)!important;box-shadow:0 0 0 2px rgba(255,201,60,.4)!important}
+.choice .av.pic,.choice .mark{border-color:#fff}
 </style>
 <meta name="mafia-cats-app"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
