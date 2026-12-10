@@ -1612,14 +1612,17 @@ const seenRole=(g,i)=>g.players[i].role==='forger'&&g.fRole&&g.fRound===g.round?
 const inMatch=(g,r)=>g.deck.includes(r);
 function checkKillerWin(g){const k=g.players[roleId(g,'killer')];if(!g.winner&&k.alive&&aliveIds(g).length<=2)g.winner='killer'}
 function resolveNight(g){
+  if(stolen(g,'doctor'))delete g.act.save;if(stolen(g,'assistant'))delete g.act.mute;   /* stolen powers do nothing for their owners */
   const{kill,save,save2,mute,mute2}=g.act;const saved=kill===save||kill===save2;   /* save2 / mute2: the Forger copying the Doctor / the Assistant */
   if(!saved)g.players[kill].alive=false;
   const mu=mute!=null?mute:mute2;g.muted=(mu!=null&&g.players[mu].alive)?mu:null;
   g.night={target:kill,saved};checkKillerWin(g);
 }
-function weight(g,i){const r=g.players[i].role;return(r==='oumda'&&(g.triple||g.tripleNow))||(r==='forger'&&g.forgeVote===g.round)?3:1}
+/* the Forger copied this role this round: the real holder cannot use it */
+const stolen=(g,role)=>g.fRole===role&&g.fRound===g.round;
+function weight(g,i){const r=g.players[i].role;return(r==='oumda'&&(g.triple||g.tripleNow)&&!stolen(g,'oumda'))||(r==='forger'&&g.forgeVote===g.round)?3:1}
 function pressActivate(g){
-  const i=roleId(g,'oumda');if(i<0||!g.players[i].alive)return;
+  const i=roleId(g,'oumda');if(i<0||!g.players[i].alive||stolen(g,'oumda'))return;
   if(g.rules.tripleLasts==='game')g.triple=true;else if(!g.tripleSpent){g.tripleNow=true;g.tripleSpent=true}
 }
 function candidates(g,voter){return (g.runoff||aliveIds(g)).filter(i=>i!==voter&&g.players[i].alive)}
@@ -1797,7 +1800,8 @@ action(){const g=S.g,i=passIds(g)[g.turn],p=g.players[i],L=p.lang,u=S.ui,others=
   if(p.role==='assistant'&&g.rules.killerSees==='yes')body+=`<div class="onbg">${tr(L,'asSeen')}</div>`;
   const markOf={killer:'target',doctor:'shield',detective:'search',assistant:'mute'};
   const choose=(label,ids,extra='',m=markOf[p.role])=>{body+=how(m,tr(L,label))+grid(ids,L,i,m);foot=btn('actConfirm',tr(L,'confirm'),'',u.pick==null?'disabled':'')+extra};
-  if(p.role==='normal')body+=say(tr(L,'msgNormal'));
+  if(['doctor','assistant','detective'].includes(p.role)&&stolen(g,p.role)&&!u.done)body+=say(tr(L,'fg_stolen'));
+  else if(p.role==='normal')body+=say(tr(L,'msgNormal'));
   else if(p.role==='oumda')body+=say(tr(L,'msgOumda'));
   else if(p.role==='detective'&&g.round<g.rules.detFrom)body+=say(tr(L,'detLater',{n:g.rules.detFrom}));
   else if(p.role==='forger'){
@@ -2064,7 +2068,7 @@ window.addEventListener('online',()=>wakeOnline());
 window.addEventListener('beforeunload',e=>{if(S.g&&!S.g.winner){e.preventDefault();e.returnValue=''}});
 function boot(data){
   const st=store.get('mafia.settings'),su=store.get('mafia.setup');
-  if(st){if(!(st.v>=3))st.disc=30;if(!(st.v>=4)){st.detFrom=2;st.tripleFrom=2}Object.assign(S.settings,st)}S.settings.v=4;if(S.settings.theme==='evening')S.settings.theme='street';if(su){Object.assign(S.setup,su);S.setupTouched=true}
+  if(st){if(!(st.v>=3))st.disc=30;if(!(st.v>=4)){st.detFrom=2;st.tripleFrom=2}if(!(st.v>=5))st.theme='paws';Object.assign(S.settings,st)}S.settings.v=5;if(S.settings.theme==='evening')S.settings.theme='street';if(su){Object.assign(S.setup,su);S.setupTouched=true}
   if(data&&data.screen&&V[data.screen]&&!data.screen.startsWith('o_'))S=data;
   const invite=!data&&takeInvite();if(invite)[S.screen,S.ui]=inviteScreen(invite);
   render(true);startTimers();document.body.dataset.ready='1';
@@ -2072,7 +2076,7 @@ function boot(data){
 window.claude?.hot?.snapshot?.(()=>S);
 if(document.fonts){document.fonts.ready.then(fitTitles);document.fonts.addEventListener?.('loadingdone',fitTitles)}
 window.addEventListener('resize',fitTitles);
-{const saved=store.get('mafia.settings');if(saved&&saved.theme)S.settings.theme=saved.theme==='evening'?'street':saved.theme}
+{const saved=store.get('mafia.settings');if(saved&&saved.theme&&saved.v>=5)S.settings.theme=saved.theme==='evening'?'street':saved.theme}
 /* the card backs and the night scene reuse the street picture */
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`.face.back,.k-stage{--street:url("${ART.street}")}`}));
 setBg();
@@ -2099,17 +2103,17 @@ const FORGE=['detective','doctor','assistant','oumda'];                  /* the 
 const FORGE_ICON={detective:'search',doctor:'shield',assistant:'mute',oumda:'crown'};
 const FORGE_JOB={detective:'check',doctor:'save',assistant:'mute'};      /* what the night screen asks him to do */
 Object.assign(T.en,{forger:'Forger',d_forger:['Once per game, copy one power.','Detective, Doctor, Assistant or Mayor.'],
-  fg_ask:'Use your power tonight? Only once per game. Pick a role to copy.',fg_not:'Not tonight',fg_used:'You already used your power. Nothing to do tonight.',
+  fg_ask:'Use your power tonight? Only once per game. Pick a role to copy.',fg_not:'Not tonight',fg_stolen:'Your power does not work tonight.',fg_used:'You already used your power. Nothing to do tonight.',
   fg_as:'Tonight you copy the {role}.',fg_tripleDone:'Done. Your next vote counts as 3, and nobody knows.',
   fg_p_detective:'See one player’s true role.',fg_p_doctor:'Save one player from the Killer.',fg_p_assistant:'Silence one player in the next talk.',fg_p_oumda:'Your next vote counts as 3.',
   fg_msgWait:'Your power is ready. You can use it on any night.'});
 Object.assign(T.fr,{forger:'Faussaire',d_forger:['Une fois par partie, copie un pouvoir.','Détective, Docteur, Complice ou Maire.'],
-  fg_ask:'Utiliser ton pouvoir cette nuit ? Une seule fois par partie. Choisis un rôle à copier.',fg_not:'Pas cette nuit',fg_used:'Tu as déjà utilisé ton pouvoir. Rien à faire cette nuit.',
+  fg_ask:'Utiliser ton pouvoir cette nuit ? Une seule fois par partie. Choisis un rôle à copier.',fg_not:'Pas cette nuit',fg_stolen:'Ton pouvoir ne marche pas cette nuit.',fg_used:'Tu as déjà utilisé ton pouvoir. Rien à faire cette nuit.',
   fg_as:'Cette nuit tu copies le rôle : {role}.',fg_tripleDone:'C’est fait. Ton prochain vote compte pour 3, et personne ne le sait.',
   fg_p_detective:'Voir le vrai rôle d’un joueur.',fg_p_doctor:'Sauver un joueur du Tueur.',fg_p_assistant:'Faire taire un joueur à la prochaine discussion.',fg_p_oumda:'Ton prochain vote compte pour 3.',
   fg_msgWait:'Ton pouvoir est prêt. Tu peux l’utiliser n’importe quelle nuit.'});
 Object.assign(T.ar,{forger:'المزوّر',d_forger:['مرة واحدة في اللعبة، انسخ قوة.','المحقق أو الطبيب أو المساعد أو العمدة.'],
-  fg_ask:'تستعمل قوتك الليلة؟ مرة واحدة فقط في اللعبة. اختر دورا لتنسخه.',fg_not:'ليس الليلة',fg_used:'استعملت قوتك من قبل. لا شيء تفعله هذه الليلة.',
+  fg_ask:'تستعمل قوتك الليلة؟ مرة واحدة فقط في اللعبة. اختر دورا لتنسخه.',fg_not:'ليس الليلة',fg_stolen:'قوتك لا تعمل هذه الليلة.',fg_used:'استعملت قوتك من قبل. لا شيء تفعله هذه الليلة.',
   fg_as:'الليلة تنسخ دور: {role}.',fg_tripleDone:'تم. صوتك القادم بثلاثة أصوات ولا أحد يعلم.',
   fg_p_detective:'اكشف الدور الحقيقي للاعب.',fg_p_doctor:'أنقذ لاعباً من القاتل.',fg_p_assistant:'أسكت لاعباً في النقاش القادم.',fg_p_oumda:'صوتك القادم بثلاثة أصوات.',
   fg_msgWait:'قوتك جاهزة. تستطيع استعمالها في أي ليلة.'});
@@ -2272,9 +2276,9 @@ const Host={
   job(i){
     const H=N.H,g=H.g,p=g.players[i];if(!p.alive)return'dead';
     if(p.role==='killer')return'kill';
-    if(p.role==='doctor')return'save';
-    if(p.role==='assistant')return'mute';
-    if(p.role==='detective'){if(H.checked!=null)return'seen';if(g.round>=g.rules.detFrom&&g.inv>0)return'check'}
+    if(p.role==='doctor')return H.fj==='doctor'?'decoy':'save';           /* the Forger copied it tonight: the real one is blocked */
+    if(p.role==='assistant')return H.fj==='assistant'?'decoy':'mute';
+    if(p.role==='detective'){if(H.checked!=null)return'seen';if(H.fj==='detective')return'decoy';if(g.round>=g.rules.detFrom&&g.inv>0)return'check'}
     if(p.role==='forger'){
       if(H.fchecked!=null)return'seen';                /* he copied the Detective tonight and now looks at the role */
       if(g.forged)return'decoy';
@@ -2334,9 +2338,10 @@ const Host={
       if(a==='pick')done=this.nightPick(seat,t);
       else if(a==='forge'&&!H.done[seat]&&this.job(seat)==='forge'&&FORGE[t]){
         g.fRole=FORGE[t];g.fRound=g.round;
+        if(FORGE[t]==='doctor')delete g.act.save;if(FORGE[t]==='assistant')delete g.act.mute;   /* if the real one already chose, it is cancelled */
         if(FORGE[t]==='oumda'){g.forged=true;g.forgeVote=g.round;H.done[seat]=true;H.fj='oumda'}else H.fj=FORGE[t];
         done=true}
-      else if(a==='skip'&&!H.done[seat]&&(['mute','check','forge'].includes(this.job(seat))||(g.players[seat].role==='forger'&&this.job(seat)==='save'))){done=H.done[seat]=true;if(g.players[seat].role==='forger'&&!g.forged)g.fRound=0}
+      else if(a==='skip'&&!H.done[seat]&&(['mute','check','forge'].includes(this.job(seat))||(g.players[seat].role==='forger'&&this.job(seat)==='save'))){done=H.done[seat]=true;if(g.players[seat].role==='forger'&&!g.forged){g.fRound=0;H.fj=null}}
       else if(a==='done'&&!H.done[seat]&&this.job(seat)==='seen')done=H.done[seat]=true;
       if(done&&!this.needed().length)this.endNight();
       return done;
@@ -2369,6 +2374,7 @@ const Host={
       if(p.role==='detective'&&p.alive){m.findings=g.findings.map(f=>({who:f.who,role:seenRole(g,f.who)}));m.inv=g.inv;
         if(job==='seen')m.checked={who:H.checked,role:seenRole(g,H.checked)};
         if(job==='decoy')m.note=g.round<g.rules.detFrom?'later':'noInv'}
+      m.stolen=job==='decoy'&&['doctor','assistant','detective'].includes(p.role)&&H.fj===p.role;
       const as=roleId(g,'assistant');
       if(p.role==='killer'&&p.alive&&g.rules.killerSees==='yes'&&as>=0)m.partner={i:as,alive:g.players[as].alive,done:!!H.done[as],mute:g.act.mute??null};
       if(p.role==='assistant'&&p.alive&&g.rules.asKnows==='yes')m.killer=roleId(g,'killer');
@@ -2624,7 +2630,7 @@ function cleanView(v){
     if(m.checked)m.checked={who:seat(m.checked.who)??0,role:cleanRole(m.checked.role)};
     if(m.partner)m.partner={...m.partner,i:seat(m.partner.i)??0,mute:seat(m.partner.mute)};
     if(m.killer!=null)m.killer=seat(m.killer);
-    m.fj=FORGE.includes(m.fj)?m.fj:null;m.used=!!m.used}
+    m.fj=FORGE.includes(m.fj)?m.fj:null;m.used=!!m.used;m.stolen=!!m.stolen}
   if(v.count)c.count={n:+v.count.n||0,m:+v.count.m||0};
   if(v.night)c.night={target:seat(v.night.target),saved:!!v.night.saved};
   c.votes=votes(v.votes);c.runoff=v.runoff?seats(v.runoff):null;
@@ -2752,7 +2758,8 @@ Object.assign(V,{
       else{
         if(me.fj&&job!=='forge')body+=`<div class="onbg">${tr(L,'fg_as',{role:tr(L,me.fj)})}</div>`;
         if(job==='decoy'&&me.used)body+=`<div class="onbg">${tr(L,'fg_used')}</div>`;
-        if(job==='decoy'&&me.note)body+=`<div class="onbg">${me.note==='later'?tr(L,'on_detLater',{n:v.rules.detFrom}):tr(L,'on_noInv')}</div>`;
+        if(job==='decoy'&&me.stolen)body+=`<div class="onbg">${tr(L,'fg_stolen')}</div>`;
+        else if(job==='decoy'&&me.note)body+=`<div class="onbg">${me.note==='later'?tr(L,'on_detLater',{n:v.rules.detFrom}):tr(L,'on_noInv')}</div>`;
         if(job==='check'&&me.inv!=null)body+=`<div class="onbg">${tr(L,'invLeft',{n:me.inv})}</div>`;
         body+=how(mark,tr(L,{kill:'pickKill',save:'pickSave',mute:'pickMute',check:'pickInv',decoy:'on_decoy'}[job]))+grid(me.cands,L,v.you,mark)+(job==='check'?past:'');
         const busy=sentAlready('pick')||sentAlready('skip');
