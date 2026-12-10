@@ -809,6 +809,20 @@ button.room:active{transform:translateY(2px)}button.room:disabled{opacity:.6}
 .powers .btn{display:flex;align-items:center;gap:12px;text-align:start;padding:10px 14px;min-height:60px}
 .powers .btn .ic{flex:none;width:30px;height:30px}
 .powers .btn span{display:flex;flex-direction:column;gap:2px;line-height:1.15;min-width:0}.powers .btn b{font-size:18px}.powers .btn small{font-size:13px;font-weight:600;opacity:.75;white-space:normal}
+
+/* ---- polish pass: breathing room, gentle entrances, press feedback ---- */
+.scroll{padding-bottom:18px}                                   /* the last item never hides behind the footer buttons */
+.award.done .aw-top{padding-top:calc(var(--medal) + 4px)}      /* the medal no longer sits on the title letters */
+.enter .grid>.pl,.enter .powers>.btn,.enter .log>li,.enter .rooms>*{animation:rise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.enter .grid>.pl:nth-child(1),.enter .log>li:nth-child(1){animation-delay:.04s}
+.enter .grid>.pl:nth-child(2),.enter .log>li:nth-child(2){animation-delay:.08s}
+.enter .grid>.pl:nth-child(3),.enter .log>li:nth-child(3){animation-delay:.12s}
+.enter .grid>.pl:nth-child(4),.enter .log>li:nth-child(4){animation-delay:.16s}
+.enter .grid>.pl:nth-child(5),.enter .log>li:nth-child(5){animation-delay:.2s}
+.enter .grid>.pl:nth-child(n+6),.enter .log>li:nth-child(n+6){animation-delay:.24s}
+.pl:active:not(:disabled){transform:translateY(3px) scale(.97)}
+@media (hover:hover){.pl:hover:not(:disabled){transform:translateY(-2px)}.btn:hover:not(:disabled){filter:brightness(1.06)}}
+@media (prefers-reduced-motion:reduce){.enter *{animation:none!important}}
 </style>
 <meta name="mafia-cats-app"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -2080,17 +2094,17 @@ const FORGE=['detective','doctor','assistant','oumda'];                  /* the 
 const FORGE_ICON={detective:'search',doctor:'shield',assistant:'mute',oumda:'crown'};
 const FORGE_JOB={detective:'check',doctor:'save',assistant:'mute'};      /* what the night screen asks him to do */
 Object.assign(T.en,{forger:'Forger',d_forger:['Once per game, copy one power.','Detective, Doctor, Assistant or Mayor.'],
-  fg_ask:'Do you want to use your power tonight? It works only once in the whole game. Choose the role you copy.',fg_not:'Not tonight',fg_used:'You already used your power. Nothing to do tonight.',
+  fg_ask:'Use your power tonight? Only once per game. Pick a role to copy.',fg_not:'Not tonight',fg_used:'You already used your power. Nothing to do tonight.',
   fg_as:'Tonight you copy the {role}.',fg_tripleDone:'Done. Your next vote counts as 3, and nobody knows.',
   fg_p_detective:'See one player’s true role.',fg_p_doctor:'Save one player from the Killer.',fg_p_assistant:'Silence one player in the next talk.',fg_p_oumda:'Your next vote counts as 3.',
   fg_msgWait:'Your power is ready. You can use it on any night.'});
 Object.assign(T.fr,{forger:'Faussaire',d_forger:['Une fois par partie, copie un pouvoir.','Détective, Docteur, Complice ou Maire.'],
-  fg_ask:'Veux-tu utiliser ton pouvoir cette nuit ? Il ne marche qu’une seule fois dans la partie. Choisis le rôle à copier.',fg_not:'Pas cette nuit',fg_used:'Tu as déjà utilisé ton pouvoir. Rien à faire cette nuit.',
+  fg_ask:'Utiliser ton pouvoir cette nuit ? Une seule fois par partie. Choisis un rôle à copier.',fg_not:'Pas cette nuit',fg_used:'Tu as déjà utilisé ton pouvoir. Rien à faire cette nuit.',
   fg_as:'Cette nuit tu copies le rôle : {role}.',fg_tripleDone:'C’est fait. Ton prochain vote compte pour 3, et personne ne le sait.',
   fg_p_detective:'Voir le vrai rôle d’un joueur.',fg_p_doctor:'Sauver un joueur du Tueur.',fg_p_assistant:'Faire taire un joueur à la prochaine discussion.',fg_p_oumda:'Ton prochain vote compte pour 3.',
   fg_msgWait:'Ton pouvoir est prêt. Tu peux l’utiliser n’importe quelle nuit.'});
 Object.assign(T.ar,{forger:'المزوّر',d_forger:['مرة واحدة في اللعبة، انسخ قوة.','المحقق أو الطبيب أو المساعد أو العمدة.'],
-  fg_ask:'هل تريد استعمال قوتك هذه الليلة؟ تعمل مرة واحدة فقط في اللعبة كلها. اختر الدور الذي تنسخه.',fg_not:'ليس الليلة',fg_used:'استعملت قوتك من قبل. لا شيء تفعله هذه الليلة.',
+  fg_ask:'تستعمل قوتك الليلة؟ مرة واحدة فقط في اللعبة. اختر دورا لتنسخه.',fg_not:'ليس الليلة',fg_used:'استعملت قوتك من قبل. لا شيء تفعله هذه الليلة.',
   fg_as:'الليلة تنسخ دور: {role}.',fg_tripleDone:'تم. صوتك القادم بثلاثة أصوات ولا أحد يعلم.',
   fg_p_detective:'اكشف الدور الحقيقي للاعب.',fg_p_doctor:'أنقذ لاعباً من القاتل.',fg_p_assistant:'أسكت لاعباً في النقاش القادم.',fg_p_oumda:'صوتك القادم بثلاثة أصوات.',
   fg_msgWait:'قوتك جاهزة. تستطيع استعمالها في أي ليلة.'});
